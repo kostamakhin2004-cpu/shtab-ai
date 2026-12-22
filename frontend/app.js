@@ -375,22 +375,7 @@ async function openServer(id, localCopy = null) {
   id,
   serverId: id,
   _local: false
-}; = {
-      ...task,
-      _local: false,
-      answers: { ChatGPT: '', Claude: '', Gemini: '' },
-      critiques: { ChatGPT: '', Claude: '', Gemini: '' },
-      revisions: { ChatGPT: '', Claude: '', Gemini: '' },
-      arbitration: '',
-      final: '',
-      approved: {
-        critique: false,
-        revision: false,
-        arbitration: false,
-        final: false
-      }
     };
-
     await loadHistory();
     nav('task');
     detail();
