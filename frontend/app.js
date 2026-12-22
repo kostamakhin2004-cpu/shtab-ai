@@ -2,7 +2,7 @@
 const KEY = 'shtab_ai_tasks_v1';
 const APIKEY = 'shtab_ai_api_base_v2';
 const TOKENKEY = 'shtab_ai_access_token_v1';
-
+const PROJECTKEY = 'shtab_ai_current_project_v1';
 const models = ['ChatGPT', 'Claude', 'Gemini'];
 let tasks = JSON.parse(localStorage.getItem(KEY) || '[]');
 let projects = [];
