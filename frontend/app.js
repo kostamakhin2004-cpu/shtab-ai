@@ -282,7 +282,7 @@ async function loadTasksScreen() {
       $('allProjects').onclick = () => {
         currentProject = null;
         loadTasksScreen();
-      };
+     localStorage.removeItem(PROJECTKEY);
     }
 
     bindTaskCards();
