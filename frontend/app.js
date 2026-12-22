@@ -688,7 +688,7 @@ async function runStage(stage, button) {
       brief: t.brief,
       mode: t.mode || 'expert',
       stage,
-      task_id: t._local ? null : t.id,
+      task_id: t.serverId || (t._local ? null : t.id),,
       answers: t.answers,
       critiques: t.critiques,
       revisions: t.revisions,
