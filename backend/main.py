@@ -1,22 +1,47 @@
 
-"""Штаб ИИ Beta 0.3 — гибридный координатор API + PostgreSQL."""
+"""Штаб ИИ Beta 0.4 — координатор с постоянным хранением данных."""
+
 from __future__ import annotations
 
 import os
 import json
 import asyncio
+from contextlib import asynccontextmanager
 from typing import Literal, Any
 
 import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy import select, text
+from sqlalchemy.orm import selectinload
 
-VERSION = "0.3.0"
+from database import (
+    engine,
+    AsyncSessionLocal,
+    Project,
+    Task,
+    TaskRun,
+    ProviderResult,
+    create_db_and_tables,
+    close_db,
+)
 
-app = FastAPI(title="Штаб ИИ — координатор", version=VERSION)
+VERSION = "0.4.0"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await create_db_and_tables()
+    yield
+    await close_db()
+
+
+app = FastAPI(
+    title="Штаб ИИ — координатор",
+    version=VERSION,
+    lifespan=lifespan,
+)
 
 origins = [
     x.strip()
@@ -102,6 +127,7 @@ class RunRequest(BaseModel):
         "revision",
         "arbitration",
     ]
+    task_id: int | None = None
     answers: dict[str, str] = Field(default_factory=dict)
     critiques: dict[str, str] = Field(default_factory=dict)
     revisions: dict[str, str] = Field(default_factory=dict)
@@ -110,27 +136,16 @@ class RunRequest(BaseModel):
     )
 
 
-def get_async_database_url() -> str:
-    """Подготавливает URL для асинхронного драйвера asyncpg."""
-    database_url = os.getenv("DATABASE_URL", "").strip()
+class ProjectCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=160)
+    description: str | None = None
 
-    if not database_url:
-        raise ValueError("DATABASE_URL is not configured")
 
-    if database_url.startswith("postgres://"):
-        database_url = database_url.replace(
-            "postgres://",
-            "postgresql+asyncpg://",
-            1,
-        )
-    elif database_url.startswith("postgresql://"):
-        database_url = database_url.replace(
-            "postgresql://",
-            "postgresql+asyncpg://",
-            1,
-        )
-
-    return database_url
+class TaskCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=160)
+    brief: str = Field(min_length=1, max_length=30000)
+    project_id: int | None = None
+    mode: Literal["expert", "quick", "research"] = "expert"
 
 
 async def call_openai(key: str, model: str, prompt: str) -> str:
@@ -156,8 +171,7 @@ async def call_openai(key: str, model: str, prompt: str) -> str:
                     chunks.append(part.get("text", ""))
 
         return "\n".join(chunks).strip() or json.dumps(
-            data,
-            ensure_ascii=False,
+            data, ensure_ascii=False
         )[:5000]
 
 
@@ -173,9 +187,7 @@ async def call_anthropic(key: str, model: str, prompt: str) -> str:
             json={
                 "model": model,
                 "max_tokens": 5000,
-                "messages": [
-                    {"role": "user", "content": prompt}
-                ],
+                "messages": [{"role": "user", "content": prompt}],
             },
         )
 
@@ -203,11 +215,7 @@ async def call_gemini(key: str, model: str, prompt: str) -> str:
 
         response = await client.post(
             url,
-            json={
-                "contents": [
-                    {"parts": [{"text": prompt}]}
-                ]
-            },
+            json={"contents": [{"parts": [{"text": prompt}]}]},
         )
 
         if response.status_code >= 400:
@@ -311,31 +319,12 @@ def health():
             for name, config in PROVIDERS.items()
         },
         "hybrid_mode": True,
+        "database": "enabled",
     }
 
 
 @app.get("/db-health")
 async def db_health():
-    """Проверяет реальное соединение с PostgreSQL запросом SELECT 1."""
-    try:
-        database_url = get_async_database_url()
-    except ValueError:
-        raise HTTPException(
-            status_code=503,
-            detail={
-                "ok": False,
-                "configured": False,
-                "connected": False,
-                "message": "DATABASE_URL не настроен",
-            },
-        )
-
-    engine = create_async_engine(
-        database_url,
-        pool_pre_ping=True,
-        connect_args={"timeout": 10},
-    )
-
     try:
         async with engine.connect() as connection:
             result = await connection.execute(text("SELECT 1"))
@@ -354,17 +343,154 @@ async def db_health():
             status_code=503,
             detail={
                 "ok": False,
-                "configured": True,
                 "connected": False,
-                "message": (
-                    "Не удалось подключиться к PostgreSQL. "
-                    "Проверь настройки DATABASE_URL и доступность БД."
-                ),
+                "message": "Не удалось подключиться к PostgreSQL.",
             },
         )
 
-    finally:
-        await engine.dispose()
+
+@app.post("/api/projects")
+async def create_project(data: ProjectCreate):
+    async with AsyncSessionLocal() as session:
+        project = Project(
+            name=data.name.strip(),
+            description=data.description,
+        )
+        session.add(project)
+        await session.commit()
+        await session.refresh(project)
+
+        return {
+            "id": project.id,
+            "name": project.name,
+            "description": project.description,
+            "status": project.status,
+            "created_at": project.created_at,
+        }
+
+
+@app.get("/api/projects")
+async def list_projects():
+    async with AsyncSessionLocal() as session:
+        result = await session.execute(
+            select(Project).order_by(Project.created_at.desc())
+        )
+        projects = result.scalars().all()
+
+        return [
+            {
+                "id": item.id,
+                "name": item.name,
+                "description": item.description,
+                "status": item.status,
+                "created_at": item.created_at,
+            }
+            for item in projects
+        ]
+
+
+@app.post("/api/tasks")
+async def create_task(data: TaskCreate):
+    async with AsyncSessionLocal() as session:
+        if data.project_id is not None:
+            project = await session.get(Project, data.project_id)
+            if project is None:
+                raise HTTPException(404, "Проект не найден")
+
+        task = Task(
+            project_id=data.project_id,
+            title=data.title.strip(),
+            brief=data.brief.strip(),
+            mode=data.mode,
+        )
+
+        session.add(task)
+        await session.commit()
+        await session.refresh(task)
+
+        return {
+            "id": task.id,
+            "project_id": task.project_id,
+            "title": task.title,
+            "brief": task.brief,
+            "mode": task.mode,
+            "status": task.status,
+            "created_at": task.created_at,
+        }
+
+
+@app.get("/api/tasks")
+async def list_tasks(project_id: int | None = None):
+    async with AsyncSessionLocal() as session:
+        query = select(Task).order_by(Task.created_at.desc())
+
+        if project_id is not None:
+            query = query.where(Task.project_id == project_id)
+
+        result = await session.execute(query)
+        tasks = result.scalars().all()
+
+        return [
+            {
+                "id": item.id,
+                "project_id": item.project_id,
+                "title": item.title,
+                "brief": item.brief,
+                "mode": item.mode,
+                "status": item.status,
+                "created_at": item.created_at,
+            }
+            for item in tasks
+        ]
+
+
+@app.get("/api/tasks/{task_id}/history")
+async def task_history(task_id: int):
+    async with AsyncSessionLocal() as session:
+        result = await session.execute(
+            select(Task)
+            .where(Task.id == task_id)
+            .options(
+                selectinload(Task.runs).selectinload(TaskRun.results)
+            )
+        )
+        task = result.scalar_one_or_none()
+
+        if task is None:
+            raise HTTPException(404, "Задача не найдена")
+
+        return {
+            "task": {
+                "id": task.id,
+                "title": task.title,
+                "brief": task.brief,
+                "mode": task.mode,
+                "created_at": task.created_at,
+            },
+            "runs": [
+                {
+                    "id": run.id,
+                    "stage": run.stage,
+                    "mode": run.mode,
+                    "answers": run.answers,
+                    "critiques": run.critiques,
+                    "revisions": run.revisions,
+                    "created_at": run.created_at,
+                    "results": [
+                        {
+                            "provider": item.provider,
+                            "status": item.status,
+                            "prompt": item.prompt,
+                            "response_text": item.response_text,
+                            "error": item.error,
+                            "created_at": item.created_at,
+                        }
+                        for item in run.results
+                    ],
+                }
+                for run in task.runs
+            ],
+        }
 
 
 @app.get("/api/providers")
@@ -375,10 +501,7 @@ def providers():
 @app.post("/api/run")
 async def run_stage(req: RunRequest):
     if not req.title.strip() or not req.brief.strip():
-        raise HTTPException(
-            400,
-            "Название и задание обязательны",
-        )
+        raise HTTPException(400, "Название и задание обязательны")
 
     selected = [
         provider
@@ -392,23 +515,17 @@ async def run_stage(req: RunRequest):
     async def one(provider: str):
         prompt = make_prompt(req, provider)
 
-        if not os.getenv(
-            PROVIDERS[provider]["env"],
-            "",
-        ).strip():
+        if not os.getenv(PROVIDERS[provider]["env"], "").strip():
             return {
                 "provider": provider,
                 "status": "manual",
                 "prompt": prompt,
                 "text": "",
-                "error": (
-                    "API-ключ не настроен; используй ручной режим."
-                ),
+                "error": "API-ключ не настроен; используй ручной режим.",
             }
 
         try:
             result_text = await invoke(provider, prompt)
-
             return {
                 "provider": provider,
                 "status": "completed",
@@ -416,7 +533,6 @@ async def run_stage(req: RunRequest):
                 "text": result_text,
                 "error": None,
             }
-
         except Exception as error:
             return {
                 "provider": provider,
@@ -431,17 +547,61 @@ async def run_stage(req: RunRequest):
         *(one(provider) for provider in selected)
     )
 
+    async with AsyncSessionLocal() as session:
+        if req.task_id is not None:
+            task = await session.get(Task, req.task_id)
+
+            if task is None:
+                raise HTTPException(404, "Задача не найдена")
+        else:
+            task = Task(
+                title=req.title.strip(),
+                brief=req.brief.strip(),
+                mode=req.mode,
+            )
+            session.add(task)
+            await session.flush()
+
+        run = TaskRun(
+            task_id=task.id,
+            stage=req.stage,
+            mode=req.mode,
+            answers=req.answers,
+            critiques=req.critiques,
+            revisions=req.revisions,
+        )
+        session.add(run)
+        await session.flush()
+
+        for item in results:
+            session.add(
+                ProviderResult(
+                    run_id=run.id,
+                    provider=item["provider"],
+                    status=item["status"],
+                    prompt=item["prompt"],
+                    response_text=item["text"],
+                    error=item.get("error"),
+                )
+            )
+
+        await session.commit()
+
+        saved_task_id = task.id
+        saved_run_id = run.id
+
     return {
+        "task_id": saved_task_id,
+        "run_id": saved_run_id,
         "stage": req.stage,
         "results": results,
         "manual_count": sum(
-            item["status"] != "completed"
-            for item in results
+            item["status"] != "completed" for item in results
         ),
         "completed_count": sum(
-            item["status"] == "completed"
-            for item in results
+            item["status"] == "completed" for item in results
         ),
+        "saved": True,
     }
 
 
@@ -451,14 +611,11 @@ def prepare(task: dict[str, Any]):
         not str(task.get("title", "")).strip()
         or not str(task.get("brief", "")).strip()
     ):
-        raise HTTPException(
-            400,
-            "title and brief are required",
-        )
+        raise HTTPException(400, "title and brief are required")
 
     return {
         "status": "prepared",
         "task": task,
         "steps": list(STAGE_INSTRUCTIONS),
-        "note": "Beta 0.3 PostgreSQL connectivity check enabled.",
+        "note": "Beta 0.4 persistent storage enabled.",
     }
