@@ -278,8 +278,7 @@ async function loadTasksScreen() {
       ${tasks.map(t => taskCard(t, true)).join('')}
     `;
 
-    if ($('allProjects')) {
-          if ($('allProjects')) {
+        if ($('allProjects')) {
       $('allProjects').onclick = () => {
         currentProject = null;
         localStorage.removeItem(PROJECTKEY);
@@ -287,7 +286,7 @@ async function loadTasksScreen() {
       };
     }
 
-    bindTaskCards();    bindTaskCards();
+    bindTaskCards();
   } catch (error) {
     $('all').innerHTML = `
       <div class="task-card">
