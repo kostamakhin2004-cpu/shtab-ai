@@ -337,9 +337,15 @@ $('createTask').onclick = async () => {
 };
 
 function openLocal(id) {
-  current = tasks.find(t => t.id === id);
-  if (!current) return;
+  const task = tasks.find(t => t.id === id);
+  if (!task) return;
 
+  if (task.serverId) {
+    openServer(Number(task.serverId), task);
+    return;
+  }
+
+  current = task;
   current._local = true;
   nav('task');
   detail();
