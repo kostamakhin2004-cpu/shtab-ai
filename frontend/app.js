@@ -812,7 +812,10 @@ async function showLocalTasks() {
 async function migrateTask(task, projectId = '') {
   if (!task) return;
 
-  if (!projectId && $('migrationProject')) {
+  if (task.serverId) {
+  toast('Задача уже перенесена в PostgreSQL');
+  return;
+}
     projectId = $('migrationProject').value;
   }
 
