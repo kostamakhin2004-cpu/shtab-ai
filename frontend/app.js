@@ -160,12 +160,14 @@ function renderProjects() {
         `).join('')
       : '<p>Проектов пока нет.</p>';
 
-    list.querySelectorAll('[data-project]').forEach(button => {
-      button.onclick = () => {
-        currentProject = Number(button.dataset.project);
-        loadTasksScreen();
-      };
-    });
+    list.onclick = event => {
+  const button = event.target.closest('[data-project]');
+  if (!button) return;
+
+  event.preventDefault();
+  currentProject = Number(button.dataset.project);
+  loadTasksScreen();
+};
   }
 }
 
