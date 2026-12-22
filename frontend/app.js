@@ -167,7 +167,7 @@ function renderProjects() {
   event.preventDefault();
   currentProject = Number(button.dataset.project);
   loadTasksScreen();
-};
+localStorage.setItem(PROJECTKEY, String(currentProject));
   }
 }
 
