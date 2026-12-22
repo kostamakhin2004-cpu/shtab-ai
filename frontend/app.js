@@ -388,7 +388,7 @@ async function loadHistory() {
   if (!current || current._local) return;
 
   const history = await api(
-    `/api/tasks/${current.id}/history`
+    `/api/tasks/${current.serverId || current.id}/history`
   );
 
   current.history = history.runs || [];
