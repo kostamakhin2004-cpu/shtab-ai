@@ -170,7 +170,8 @@ function renderProjects() {
       loadTasksScreen();
     };
   }
-}async function createProject() {
+}
+async function createProject() {
   const name = prompt('Название нового проекта:');
   if (!name || !name.trim()) return;
 
