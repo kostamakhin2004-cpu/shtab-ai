@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <title>Штаб ИИ</title>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <b>ШТАБ ИИ</b>
+    <small>Твой центр управления моделями</small>
+  </div>
+  <span class="pill">MVP 0.2</span>
+</header>
+
+<main>
+  <section id="home" class="screen active">
+    <p class="eyebrow">ЛИЧНЫЙ ИИ-КООРДИНАТОР</p>
+    <h1>Одна задача.<br>Три независимых мнения.</h1>
+    <p class="muted">Собирай ответы, запускай критику и утверждай итог на важных этапах.</p>
+    <button class="primary" id="newTask">＋ Новая задача</button>
+    <div class="stats">
+      <div><b id="activeCount">0</b><small>Активные</small></div>
+      <div><b id="doneCount">0</b><small>Завершённые</small></div>
+      <div><b>3</b><small>Модели</small></div>
+    </div>
+    <h2>Последние задачи</h2>
+    <div id="recent"></div>
+    <aside>
+      <b>Первая версия работает без API</b>
+      <p>Ответы моделей пока добавляются вручную. Это позволяет проверить процесс без расходов. Автоматические подключения будут отдельным этапом.</p>
+    </aside>
+  </section>
+
+  <section id="create" class="screen">
+    <button class="back" data-nav="home">← Назад</button>
+    <p class="eyebrow">НОВАЯ РАБОТА</p>
+    <h1>Поставить задачу</h1>
+    <label>Название
+      <input id="title" maxlength="100" placeholder="Например: проверить бизнес-план">
+    </label>
+    <label>Что нужно сделать?
+      <textarea id="brief" rows="6" placeholder="Опиши цель, исходные данные, ограничения и результат..."></textarea>
+    </label>
+    <label>Режим
+      <select id="mode">
+        <option value="expert">Экспертный — ответы, критика, повторная проверка</option>
+        <option value="quick">Быстрый — три ответа и сравнение</option>
+        <option value="research">Исследование — акцент на источниках</option>
+      </select>
+    </label>
+    <div class="panel">
+      <b>Участники</b>
+      <p>🔵 ChatGPT — координатор и синтез</p>
+      <p>🟣 Claude — аналитик и критик</p>
+      <p>🟠 Gemini — альтернативы и проверка</p>
+    </div>
+    <button class="primary" id="createTask">Создать задачу</button>
+  </section>
+
+  <section id="task" class="screen">
+    <button class="back" data-nav="tasks">← К задачам</button>
+    <div id="detail"></div>
+  </section>
+
+  <section id="tasks" class="screen">
+    <p class="eyebrow">ПРОЕКТЫ</p>
+    <h1>Мои задачи</h1>
+    <div id="all"></div>
+  </section>
+
+  <section id="settings" class="screen">
+    <p class="eyebrow">НАСТРОЙКИ</p>
+    <h1>Параметры штаба</h1>
+    <div class="panel">
+      <b>Подключение координатора</b>
+      <p class="muted">Укажи адрес своего backend-сервера. API-ключи вводятся только на сервере в файле .env и никогда не сохраняются в браузере.</p>
+      <label>Адрес API-сервера
+        <input id="apiBase" placeholder="https://your-backend.example.com">
+      </label>
+      <label>Токен доступа к Штабу
+        <input id="apiToken" type="password" autocomplete="off" placeholder="Вставь SHARED_API_TOKEN">
+      </label>
+      <button class="secondary" id="saveApi">Сохранить настройки и проверить</button>
+      <div id="providerStatus" class="muted">Статус подключения ещё не проверен.</div>
+    </div>
+    <div class="panel">
+      <b>Данные</b>
+      <p class="muted">Задачи хранятся локально в браузере этого устройства.</p>
+      <button class="secondary" id="export">Экспорт архива JSON</button>
+      <label class="file">Импорт архива
+        <input type="file" id="import" accept="application/json">
+      </label>
+    </div>
+    <aside class="warning">Перед очисткой данных Safari экспортируй архив. Облачной синхронизации и резервного копирования пока нет.</aside>
+  </section>
+</main>
+
+<nav>
+  <button data-nav="home">⌂<small>Главная</small></button>
+  <button data-nav="tasks">▤<small>Задачи</small></button>
+  <button data-nav="settings">⚙<small>Настройки</small></button>
+</nav>
+
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
