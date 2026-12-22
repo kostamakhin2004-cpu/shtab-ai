@@ -422,15 +422,15 @@ current.revisions = {
     if (result.status !== 'completed') return;
 
     if (latest.stage === 'independent') {
-      current.answers[result.provider] = result.response_text;
+      current.answers[result.provider] ||= result.response_text;
     }
 
     if (latest.stage === 'peer_review') {
-      current.critiques[result.provider] = result.response_text;
+      current.critiques[result.provider] ||= result.response_text;
     }
 
     if (latest.stage === 'revision') {
-      current.revisions[result.provider] = result.response_text;
+      current.revisions[result.provider] ||= result.response_text;
     }
 
     if (latest.stage === 'arbitration') {
