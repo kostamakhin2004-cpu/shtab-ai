@@ -279,13 +279,15 @@ async function loadTasksScreen() {
     `;
 
     if ($('allProjects')) {
+          if ($('allProjects')) {
       $('allProjects').onclick = () => {
         currentProject = null;
-localStorage.removeItem(PROJECTKEY);
-loadTasksScreen();
+        localStorage.removeItem(PROJECTKEY);
+        loadTasksScreen();
+      };
     }
 
-    bindTaskCards();
+    bindTaskCards();    bindTaskCards();
   } catch (error) {
     $('all').innerHTML = `
       <div class="task-card">
