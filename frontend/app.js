@@ -645,7 +645,10 @@ function detail() {
 
 function persistLocal() {
   if (!current) return;
-
+if (current._local && !current.serverId) {
+  saveLocal();
+  return;
+}
   const serverId = current.serverId || current.id;
 
   let localTask = tasks.find(
