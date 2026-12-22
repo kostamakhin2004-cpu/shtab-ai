@@ -351,7 +351,7 @@ function openLocal(id) {
   detail();
 }
 
-async function openServer(id) {
+async function openServer(id, localCopy = null) {
   try {
     const list = await api('/api/tasks');
     const task = list.find(t => t.id === id);
