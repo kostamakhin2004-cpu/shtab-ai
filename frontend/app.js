@@ -724,7 +724,7 @@ async function runStage(stage, button) {
       }
     }
 
-    if (t._local) saveLocal();
+    persistLocal();
 
     await loadHistory();
     detail();
