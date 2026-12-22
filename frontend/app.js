@@ -359,6 +359,23 @@ async function openServer(id, localCopy = null) {
     if (!task) throw Error('Задача не найдена');
 
     current = {
+  ...task,
+  answers: { ChatGPT: '', Claude: '', Gemini: '' },
+  critiques: { ChatGPT: '', Claude: '', Gemini: '' },
+  revisions: { ChatGPT: '', Claude: '', Gemini: '' },
+  arbitration: '',
+  final: '',
+  approved: {
+    critique: false,
+    revision: false,
+    arbitration: false,
+    final: false
+  },
+  ...(localCopy || {}),
+  id,
+  serverId: id,
+  _local: false
+}; = {
       ...task,
       _local: false,
       answers: { ChatGPT: '', Claude: '', Gemini: '' },
