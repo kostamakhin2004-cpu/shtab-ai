@@ -696,13 +696,12 @@ async function runStage(stage, button) {
     });
 
     if (t._local && data.task_id) {
-      toast('Создана серверная копия задачи');
-      current = {
-        ...t,
-        id: data.task_id,
-        _local: false
-      };
-    }
+  t.serverId = data.task_id;
+  t._local = false;
+  saveLocal();
+
+  toast('Задача привязана к PostgreSQL');
+}
 
     for (const result of data.results) {
       if (result.status === 'completed') {
