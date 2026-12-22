@@ -826,7 +826,8 @@ async function migrateTask(task, projectId = '') {
       mode: task.mode || 'expert',
       project_id: projectId ? Number(projectId) : null
     });
-
+task.serverId = created.id;
+saveLocal();
     toast(`Задача перенесена. Новый ID: ${created.id}`);
 
     await loadTasksScreen();
