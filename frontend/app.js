@@ -644,9 +644,32 @@ function detail() {
 }
 
 function persistLocal() {
-  if (current?._local) {
-    saveLocal();
+  if (!current) return;
+
+  const serverId = current.serverId || current.id;
+
+  let localTask = tasks.find(
+    task => Number(task.serverId) === Number(serverId)
+  );
+
+  if (!localTask) {
+    localTask = {
+      ...current,
+      id: `server-${serverId}`,
+      serverId,
+      _local: false
+    };
+
+    tasks.push(localTask);
+  } else {
+    Object.assign(localTask, current, {
+      id: localTask.id,
+      serverId,
+      _local: false
+    });
   }
+
+  saveLocal();
 }
 
 async function runStage(stage, button) {
