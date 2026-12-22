@@ -810,7 +810,6 @@ async function showLocalTasks() {
 }
 
 async function migrateTask(task, projectId = '') {
-  async function migrateTask(task, projectId = '') {
   if (task.serverId) {
     toast('Задача уже перенесена в PostgreSQL');
     return;
