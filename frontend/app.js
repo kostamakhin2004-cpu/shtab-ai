@@ -8,7 +8,7 @@ let tasks = JSON.parse(localStorage.getItem(KEY) || '[]');
 let projects = [];
 let serverTasks = [];
 let current = null;
-let currentProject = null;
+let currentProject = Number(localStorage.getItem(PROJECTKEY)) || null;
 
 const $ = id => document.getElementById(id);
 
