@@ -161,17 +161,15 @@ function renderProjects() {
       : '<p>Проектов пока нет.</p>';
 
     list.onclick = event => {
-  const button = event.target.closest('[data-project]');
-  if (!button) return;
+      const button = event.target.closest('[data-project]');
+      if (!button) return;
 
-  event.preventDefault();
-  event.preventDefault();
-currentProject = Number(button.dataset.project);
-localStorage.setItem(PROJECTKEY, String(currentProject));
-loadTasksScreen();
+      event.preventDefault();
+      currentProject = Number(button.dataset.project);
+      localStorage.setItem(PROJECTKEY, String(currentProject));
+      loadTasksScreen();
+    };
   }
-}
-
 async function createProject() {
   const name = prompt('Название нового проекта:');
   if (!name || !name.trim()) return;
