@@ -397,9 +397,26 @@ async function loadHistory() {
 
   if (!latest) return;
 
-  current.answers = latest.answers || current.answers;
-  current.critiques = latest.critiques || current.critiques;
-  current.revisions = latest.revisions || current.revisions;
+  current.answers = {
+  ...(latest.answers || {}),
+  ...Object.fromEntries(
+    Object.entries(current.answers || {}).filter(([, value]) => value)
+  )
+};
+
+current.critiques = {
+  ...(latest.critiques || {}),
+  ...Object.fromEntries(
+    Object.entries(current.critiques || {}).filter(([, value]) => value)
+  )
+};
+
+current.revisions = {
+  ...(latest.revisions || {}),
+  ...Object.fromEntries(
+    Object.entries(current.revisions || {}).filter(([, value]) => value)
+  )
+};
 
   latest.results?.forEach(result => {
     if (result.status !== 'completed') return;
