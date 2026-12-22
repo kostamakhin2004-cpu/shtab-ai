@@ -165,9 +165,10 @@ function renderProjects() {
   if (!button) return;
 
   event.preventDefault();
-  currentProject = Number(button.dataset.project);
-  loadTasksScreen();
+  event.preventDefault();
+currentProject = Number(button.dataset.project);
 localStorage.setItem(PROJECTKEY, String(currentProject));
+loadTasksScreen();
   }
 }
 
